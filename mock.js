@@ -32,15 +32,24 @@
   const MSGR = [["kakao", "카카오톡"], ["line", "LINE"], ["whatsapp", "WhatsApp"]];
   const ICON_X = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
   const ICON_SEND = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3.4 20.4 21.6 12 3.4 3.6 3.3 10l12 2-12 2z"/></svg>';
+  /* 버튼 픽토그램 두 가지(기본은 헤드셋). ?icon=note 로 종이비행기를 본다 */
+  const ICONS = {
+    headset: ["헤드셋", '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4.2 14v-2.3a7.8 7.8 0 0 1 15.6 0V14"/><path d="M19.6 17.6c0 2-1.7 3.2-4.2 3.2"/><g fill="#fff" stroke="none"><rect x="2.4" y="11.8" width="5" height="7.4" rx="2.3"/><rect x="16.6" y="11.8" width="5" height="7.4" rx="2.3"/><rect x="10.6" y="19" width="5.6" height="3.6" rx="1.8"/></g></svg>'],
+    note: ["종이비행기", '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.7 2.5c.4-.3 1 .1.9.6l-3 17.6c-.1.6-.7.9-1.2.6l-5-2.4-2.6 3.3c-.5.6-1.4.3-1.4-.5v-4.6l9.3-11.2L7.300 15.600 1.900 13.300c-.7-.3-.7-1.200-.100-1.600z"/></svg>'],
+  };
+  const icon = qs.get("icon") === "note" ? "note" : "headset";
 
   /* ── 목업 조작 띠 ── */
   if (!embed) {
     const bar = $("#proto-bar");
     const btn = (attr, on, label) => `<button type="button" ${attr} aria-pressed="${on}">${label}</button>`;
-    bar.innerHTML = `${btn('data-dev="pc"', !phone, "PC")}${btn('data-dev="phone"', phone, "휴대폰")}<span class="sep"></span><button type="button" data-replay>다시 보기</button>`;
+    bar.innerHTML = `${btn('data-dev="pc"', !phone, "PC")}${btn('data-dev="phone"', phone, "휴대폰")}<span class="sep"></span>${Object.entries(ICONS).map(([k, [n]]) => btn(`data-icon="${k}"`, k === icon, n)).join("")}<span class="sep"></span><button type="button" data-replay>다시 보기</button>`;
     bar.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.dev) location.href = b.dataset.dev === "phone" ? "?device=phone" : "?";
+      const q = new URLSearchParams(), dev = b.dataset.dev || (phone ? "phone" : "pc"), ic = b.dataset.icon || icon;
+      if (dev === "phone") q.set("device", "phone");
+      if (ic === "note") q.set("icon", "note");
+      if (b.dataset.dev || b.dataset.icon) location.href = `?${q}`;
       else { scrollTo(0, 0); location.reload(); }
     });
   } else document.body.classList.add("is-embed");
@@ -49,7 +58,7 @@
   if (phone) {
     document.body.classList.add("is-phone");
     const f = document.createElement("iframe");
-    f.className = "phone-frame"; f.title = "휴대폰 화면"; f.src = "?embed=1";
+    f.className = "phone-frame"; f.title = "휴대폰 화면"; f.src = `?embed=1&icon=${icon}`;
     document.body.append(f);
     const fit = () => f.style.setProperty("--fit", Math.min(1, (innerHeight - 96) / 868).toFixed(3));
     fit(); addEventListener("resize", fit);
@@ -59,7 +68,7 @@
   /* ── 위젯 ── */
   const stage = $("#stage");
   stage.innerHTML = `
-    <button class="bbw-launcher" data-press type="button"><i class="bbw-face" aria-hidden="true"></i><b>${COPY.launcher}</b></button>
+    <button class="bbw-launcher" data-press type="button">${ICONS[icon][1]}<b>${COPY.launcher}</b></button>
     <div class="bbw-scrim"></div>
     <section class="bbw-panel" role="dialog" aria-label="${COPY.brand} ${COPY.title}">
       <header class="bbw-head">
@@ -136,7 +145,7 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let lastY = scrollY, lag = 0, raf = 0, at = 0;
   const dodge = () => {
-    const bottom = innerHeight - 112, top = bottom - 64;
+    const bottom = innerHeight - 112, top = bottom - launcher.offsetHeight;
     const hit = !narrow() && top < TITLE.bottom - scrollY && bottom > TITLE.top - scrollY;
     launcher.style.setProperty("--dx", hit ? "36px" : "0px");
   };
